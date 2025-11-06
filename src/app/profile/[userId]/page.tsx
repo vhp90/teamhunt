@@ -121,12 +121,25 @@ export default function ProfilePage() {
         .eq('request_type', 'friend')
         .eq('status', 'accepted')
 
+      // Games played and hours from player_games table
+      const { data: playerGames, error: pgError } = await supabase
+        .from('player_games')
+        .select('id, hours_played')
+        .eq('profile_id', userId)
+
+      if (pgError) {
+        console.warn('Error loading player_games:', pgError)
+      }
+
+      const gamesPlayed = playerGames?.length || 0
+      const hoursPlayed = (playerGames || []).reduce((sum, g: any) => sum + (g.hours_played || 0), 0)
+
       const realStats: ProfileStats = {
         teams_joined: teamsCount || 0,
         friends_count: friendsCount || 0,
-        games_played: 0, // TODO: Implement game sessions tracking
-        hours_played: 0, // TODO: Implement playtime tracking
-        achievements: [] // TODO: Implement achievements system
+        games_played: gamesPlayed,
+        hours_played: hoursPlayed,
+        achievements: []
       }
       
       setStats(realStats)
@@ -141,7 +154,17 @@ export default function ProfilePage() {
     if (!user) return 0
 
     try {
-      // Get current user's profile
+      // Use server-side function if available
+      const { data: rpcScore, error: rpcError } = await supabase.rpc('calculate_compatibility_score', {
+        user1_id: user.id,
+        user2_id: targetProfile.id
+      })
+
+      if (!rpcError && typeof rpcScore === 'number') {
+        return Math.min(Math.max(rpcScore, 0), 100)
+      }
+
+      // Fallback heuristic based on shared preferences
       const { data: currentUserProfile } = await supabase
         .from('profiles')
         .select('*')
@@ -151,45 +174,41 @@ export default function ProfilePage() {
       if (!currentUserProfile) return 0
 
       let score = 0
-      let factors = 0
 
-      // Check shared games (40% weight)
+      // Shared games weight
       const sharedGames = targetProfile.favorite_games?.filter(game =>
-        currentUserProfile.favorite_games?.includes(game)
+        (currentUserProfile as any).favorite_games?.includes(game)
       ) || []
       if (sharedGames.length > 0) {
-        score += (sharedGames.length / Math.max(targetProfile.favorite_games?.length || 1, currentUserProfile.favorite_games?.length || 1)) * 40
+        score += 40
       }
-      factors++
 
-      // Check playstyle compatibility (30% weight)
+      // Playstyle
       const sharedPlaystyles = targetProfile.playstyle_preferences?.filter(style =>
-        currentUserProfile.playstyle_preferences?.includes(style)
+        (currentUserProfile as any).playstyle_preferences?.includes(style)
       ) || []
       if (sharedPlaystyles.length > 0) {
-        score += (sharedPlaystyles.length / Math.max(targetProfile.playstyle_preferences?.length || 1, currentUserProfile.playstyle_preferences?.length || 1)) * 30
+        score += 30
       }
-      factors++
 
-      // Check communication preferences (20% weight)
+      // Communication
       const sharedComm = targetProfile.communication_preferences?.filter(comm =>
-        currentUserProfile.communication_preferences?.includes(comm)
+        (currentUserProfile as any).communication_preferences?.includes(comm)
       ) || []
       if (sharedComm.length > 0) {
-        score += (sharedComm.length / Math.max(targetProfile.communication_preferences?.length || 1, currentUserProfile.communication_preferences?.length || 1)) * 20
+        score += 20
       }
-      factors++
 
-      // Check timezone compatibility (10% weight)
-      if (targetProfile.availability_timezone === currentUserProfile.availability_timezone) {
+      // Timezone
+      if (targetProfile.availability_timezone === (currentUserProfile as any).availability_timezone) {
         score += 10
       }
-      factors++
 
       return Math.min(Math.round(score), 100)
     } catch (error) {
       console.error('Error calculating compatibility:', error)
-      return Math.floor(Math.random() * 40) + 60 // Fallback random score
+      // Conservative fallback
+      return 60
     }
   }
 

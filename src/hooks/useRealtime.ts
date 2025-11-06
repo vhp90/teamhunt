@@ -154,6 +154,17 @@ export function useChatListRealtime(onChatUpdate?: () => void) {
   const { user } = useAuth()
   const [isConnected, setIsConnected] = useState(false)
   const channelRef = useRef<RealtimeChannel | null>(null)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const scheduleUpdate = useCallback(() => {
+    if (!onChatUpdate) return
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current)
+    }
+    debounceRef.current = setTimeout(() => {
+      onChatUpdate()
+    }, 250)
+  }, [onChatUpdate])
 
   useEffect(() => {
     if (!user) return
@@ -170,9 +181,7 @@ export function useChatListRealtime(onChatUpdate?: () => void) {
         },
         (payload) => {
           console.log('Chat updated:', payload)
-          if (onChatUpdate) {
-            onChatUpdate()
-          }
+          scheduleUpdate()
         }
       )
       .on(
@@ -184,9 +193,7 @@ export function useChatListRealtime(onChatUpdate?: () => void) {
         },
         (payload) => {
           console.log('Chat participant updated:', payload)
-          if (onChatUpdate) {
-            onChatUpdate()
-          }
+          scheduleUpdate()
         }
       )
       .subscribe((status) => {
@@ -200,8 +207,11 @@ export function useChatListRealtime(onChatUpdate?: () => void) {
       if (channelRef.current) {
         channelRef.current.unsubscribe()
       }
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current)
+      }
     }
-  }, [user, onChatUpdate])
+  }, [user, scheduleUpdate])
 
   return { isConnected }
 }

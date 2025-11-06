@@ -11,8 +11,8 @@ CREATE TABLE IF NOT EXISTS connection_requests (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Enable RLS
-ALTER TABLE connection_requests ENABLE ROW LEVEL SECURITY;
+-- Keep RLS disabled (managed manually later)
+ALTER TABLE connection_requests DISABLE ROW LEVEL SECURITY;
 
 -- Grant permissions to roles
 GRANT SELECT ON connection_requests TO anon;

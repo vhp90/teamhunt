@@ -266,6 +266,47 @@ export default function TeamManagePage() {
     }
   }
 
+  const handleDisbandTeam = async () => {
+    if (!team || !user) return
+
+    // Extra confirmation (UI already confirms, this is just a guard)
+    if (!confirm('Are you absolutely sure? This will permanently delete the team and related data.')) {
+      return
+    }
+
+    setProcessing('disband')
+    try {
+      // Cleanup related records (defensive; most have ON DELETE CASCADE)
+      const deletions = [
+        // Delete any connection requests tied to this team
+        supabase.from('connection_requests').delete().eq('team_id', teamId),
+        // Delete team chat(s); cascades will remove participants and messages
+        supabase.from('chats').delete().eq('team_id', teamId),
+        // Delete team members explicitly (also cascades when deleting team)
+        supabase.from('team_members').delete().eq('team_id', teamId),
+      ]
+
+      await Promise.allSettled(deletions)
+
+      // Finally, delete the team itself
+      const { error: teamDeleteError } = await supabase
+        .from('teams')
+        .delete()
+        .eq('id', teamId)
+
+      if (teamDeleteError) throw teamDeleteError
+
+      toast.success('Team has been disbanded successfully')
+      // Redirect to dashboard
+      router.push('/dashboard')
+    } catch (error) {
+      console.error('Error disbanding team:', error)
+      toast.error('Failed to disband team')
+    } finally {
+      setProcessing(null)
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gaming-dark flex items-center justify-center">
@@ -581,15 +622,19 @@ export default function TeamManagePage() {
                 <Button
                   variant="outline"
                   className="w-full text-red-400 border-red-500/30 hover:bg-red-500/10"
-                  onClick={() => {
-                    if (confirm('Are you sure you want to disband this team? This action cannot be undone.')) {
-                      // Handle team deletion
-                      toast.error('Team deletion not implemented yet')
-                    }
-                  }}
+                  onClick={handleDisbandTeam}
+                  disabled={processing === 'disband'}
                 >
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Disband Team
+                  {processing === 'disband' ? (
+                    <div className="flex items-center justify-center w-full">
+                      <LoadingSpinner size="sm" />
+                    </div>
+                  ) : (
+                    <>
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Disband Team
+                    </>
+                  )}
                 </Button>
               </div>
             </Card>

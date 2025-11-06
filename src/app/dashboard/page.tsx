@@ -146,11 +146,36 @@ export default function DashboardPage() {
       const realTeamInvites = teamInvites || 0
       const realFriendRequests = friendRequests || 0
 
+      // Determine matches found via recommendations for the user's main game
+      let matchesFound = 0
+      try {
+        const { data: playerGames } = await supabase
+          .from('player_games')
+          .select('game_id, is_main_game, hours_played')
+          .eq('profile_id', user?.id)
+
+        const targetGameId = (playerGames || []).find((g: any) => g.is_main_game)?.game_id
+          || (playerGames && playerGames.length > 0 ? playerGames[0].game_id : null)
+
+        if (targetGameId) {
+          const { data: recs, error: recError } = await supabase.rpc('get_recommended_teammates', {
+            user_id: user?.id,
+            target_game_id: targetGameId,
+            limit_count: 20
+          })
+          if (!recError && Array.isArray(recs)) {
+            matchesFound = recs.length
+          }
+        }
+      } catch (recErr) {
+        console.warn('Error calculating matchesFound:', recErr)
+      }
+
       setStats({
         profileCompletion,
         gamesAdded: profile?.favorite_games?.length || 0,
         teamInvites: realTeamInvites,
-        matchesFound: 0, // Will be implemented when match system is ready
+        matchesFound,
         activeTeams: activeTeams || 0,
         friendRequests: realFriendRequests
       })

@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { LoadingSpinner } from '@/components/gaming/loading-spinner'
 import { useAuth } from '@/hooks/use-auth'
 import { Eye, EyeOff, Mail, Lock, User, Gamepad2, Github, Chrome } from 'lucide-react'
-import { toast } from 'react-hot-toast'
+import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 
 export default function SignUpPage() {
@@ -57,17 +57,7 @@ export default function SignUpPage() {
   }
 
   const handleProviderSignUp = async (provider: 'google' | 'discord' | 'github') => {
-    setIsLoading(true)
-    try {
-      const { error } = await signInWithProvider(provider)
-      if (error) {
-        toast.error(error.message)
-      }
-    } catch (error) {
-      toast.error('An unexpected error occurred')
-    } finally {
-      setIsLoading(false)
-    }
+    toast('Feature coming soon — social signup will be available soon.')
   }
 
   return (

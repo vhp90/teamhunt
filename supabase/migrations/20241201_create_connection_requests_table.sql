@@ -17,29 +17,9 @@ CREATE TABLE IF NOT EXISTS connection_requests (
     CONSTRAINT unique_pending_requests UNIQUE (sender_id, receiver_id, request_type, status)
 );
 
--- Create RLS policies for connection_requests
-ALTER TABLE connection_requests ENABLE ROW LEVEL SECURITY;
-
--- Allow users to read requests they sent or received
-CREATE POLICY "Allow users to read their connection requests" ON connection_requests
-    FOR SELECT TO authenticated
-    USING (auth.uid() = sender_id OR auth.uid() = receiver_id);
-
--- Allow authenticated users to create connection requests
-CREATE POLICY "Allow authenticated users to create connection requests" ON connection_requests
-    FOR INSERT TO authenticated
-    WITH CHECK (auth.uid() = sender_id);
-
--- Allow users to update requests they sent or received (for status changes)
-CREATE POLICY "Allow users to update their connection requests" ON connection_requests
-    FOR UPDATE TO authenticated
-    USING (auth.uid() = sender_id OR auth.uid() = receiver_id)
-    WITH CHECK (auth.uid() = sender_id OR auth.uid() = receiver_id);
-
--- Allow users to delete requests they sent
-CREATE POLICY "Allow users to delete requests they sent" ON connection_requests
-    FOR DELETE TO authenticated
-    USING (auth.uid() = sender_id);
+-- Keep RLS disabled (managed manually later)
+ALTER TABLE connection_requests DISABLE ROW LEVEL SECURITY;
+-- RLS policies intentionally omitted
 
 -- Grant permissions to roles
 GRANT SELECT ON connection_requests TO anon;

@@ -138,19 +138,25 @@ export default function Home() {
                 icon: Zap,
                 title: 'Smart Matching',
                 description: 'AI-powered compatibility scoring finds your perfect gaming partners',
-                color: 'neon-blue'
+                colorClass: 'bg-neon-blue/20',
+                hoverClass: 'group-hover:bg-neon-blue/30',
+                textClass: 'text-neon-blue'
               },
               {
                 icon: Users,
                 title: 'Team Building',
                 description: 'Create or join teams with structured roles and requirements',
-                color: 'neon-purple'
+                colorClass: 'bg-neon-purple/20',
+                hoverClass: 'group-hover:bg-neon-purple/30',
+                textClass: 'text-neon-purple'
               },
               {
                 icon: Trophy,
                 title: 'Skill Tracking',
                 description: 'Comprehensive profiles showcase your gaming achievements',
-                color: 'neon-pink'
+                colorClass: 'bg-neon-pink/20',
+                hoverClass: 'group-hover:bg-neon-pink/30',
+                textClass: 'text-neon-pink'
               }
             ].map((feature, index) => (
               <motion.div
@@ -162,8 +168,8 @@ export default function Home() {
               >
                 <Card variant="gaming" className="h-full group hover:scale-105 transition-transform duration-300">
                   <div className="p-6">
-                    <div className={`inline-flex p-3 rounded-lg bg-${feature.color}/20 mb-4 group-hover:bg-${feature.color}/30 transition-colors`}>
-                      <feature.icon className={`h-6 w-6 text-${feature.color}`} />
+                  <div className={`inline-flex p-3 rounded-lg ${feature.colorClass} mb-4 ${feature.hoverClass} transition-colors`}>
+                      <feature.icon className={`h-6 w-6 ${feature.textClass}`} />
                     </div>
                     <h3 className="text-xl font-semibold text-white mb-3">{feature.title}</h3>
                     <p className="text-gaming-text-secondary">{feature.description}</p>

@@ -64,6 +64,21 @@ type SortBy = 'compatibility' | 'recent' | 'skill' | 'activity'
 
 const SKILL_LEVELS = ['Beginner', 'Casual', 'Intermediate', 'Advanced', 'Expert', 'Professional']
 
+// Client-side fallback compatibility score helper
+// Scoped at module level so it can be used by child components
+const calculateCompatibilityScore = (player: UserProfile): number => {
+  let score = 0
+  const hasBio = !!player.bio
+  const hasAvatar = !!player.avatar_url
+  const hasDiscord = !!player.discord_username
+  if (hasBio) score += 20
+  if (hasAvatar) score += 10
+  if (hasDiscord) score += 10
+  if (player.username) score += 10
+  if (player.full_name) score += 10
+  return Math.min(score, 100)
+}
+
 export default function DiscoverPage() {
   const { user, loading } = useAuth()
   const router = useRouter()
@@ -149,7 +164,31 @@ export default function DiscoverPage() {
       return
     }
 
-    setPlayers(data || [])
+    // Attach compatibility scores via server-side RPC when possible
+    const basePlayers = data || []
+    if (user && basePlayers.length > 0) {
+      const withScores = await Promise.all(
+        basePlayers.map(async (p) => {
+          try {
+            const { data: rpcScore, error: rpcError } = await supabase.rpc('calculate_compatibility_score', {
+              user1_id: user.id,
+              user2_id: p.id
+            })
+            if (rpcError) {
+              console.warn('RPC compatibility error for', p.id, rpcError?.message)
+              return { ...p, compatibility_score: calculateCompatibilityScore(p) }
+            }
+            return { ...p, compatibility_score: typeof rpcScore === 'number' ? rpcScore : calculateCompatibilityScore(p) }
+          } catch (e) {
+            console.warn('Compatibility calc failed for', p.id, e)
+            return { ...p, compatibility_score: calculateCompatibilityScore(p) }
+          }
+        })
+      )
+      setPlayers(withScores as any)
+    } else {
+      setPlayers(basePlayers)
+    }
   }
 
   const loadTeams = async () => {
@@ -195,9 +234,10 @@ export default function DiscoverPage() {
           case 'recent':
             return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
           case 'compatibility':
-            const scoreA = calculateCompatibilityScore(a)
-            const scoreB = calculateCompatibilityScore(b)
-            return scoreB - scoreA
+            // Prefer server-side score if present, fallback to local heuristic
+            const scoreA = (a as any).compatibility_score ?? calculateCompatibilityScore(a)
+            const scoreB = (b as any).compatibility_score ?? calculateCompatibilityScore(b)
+            return (scoreB || 0) - (scoreA || 0)
           default:
             return 0
         }
@@ -237,21 +277,34 @@ export default function DiscoverPage() {
     }
   }
 
-  const calculateCompatibilityScore = (player: UserProfile): number => {
-    // Simple compatibility calculation based on profile completeness
-    let score = 0
-    
-    // Score based on profile completeness
-    if (player.username) score += 20
-    if (player.full_name) score += 20
-    if (player.bio) score += 30
-    if (player.discord_username) score += 20
-    if (player.avatar_url) score += 10
-    
-    return Math.min(score, 100)
-  }
+  
 
   const handleSendRequest = async (targetUserId: string, type: 'friend' | 'team') => {
+    if (!user) return
+
+    try {
+      // For player connections, send a friend request
+      const { error } = await supabase
+        .from('connection_requests')
+        .insert({
+          sender_id: user.id,
+          receiver_id: targetUserId,
+          request_type: 'friend',
+          status: 'pending',
+          message: `Hi! I'd like to connect with you for gaming.`
+        })
+
+      if (error) throw error
+
+      toast.success('Friend request sent!')
+    } catch (error) {
+      console.error('Error sending request:', error)
+      toast.error('Failed to send request')
+    }
+  }
+
+  // Dedicated handler for team join requests
+  const handleJoinTeam = async (team: Team) => {
     if (!user) return
 
     try {
@@ -259,17 +312,18 @@ export default function DiscoverPage() {
         .from('connection_requests')
         .insert({
           sender_id: user.id,
-          receiver_id: targetUserId,
-          request_type: type,
+          receiver_id: team.owner_id,
+          team_id: team.id,
+          request_type: 'team_join',
           status: 'pending',
-          message: `Hi! I'd like to connect with you for gaming.`
+          message: `Hi! I'd love to join ${team.name}.`
         })
 
       if (error) throw error
 
-      toast.success(`${type === 'friend' ? 'Friend' : 'Team'} request sent!`)
+      toast.success('Request sent')
     } catch (error) {
-      console.error('Error sending request:', error)
+      console.error('Error sending team join request:', error)
       toast.error('Failed to send request')
     }
   }
@@ -502,7 +556,7 @@ export default function DiscoverPage() {
                 ) : (
                   <TeamCard 
                     team={item as Team} 
-                    onSendRequest={handleSendRequest}
+                    onJoinTeam={handleJoinTeam}
                   />
                 )}
               </motion.div>
@@ -539,7 +593,7 @@ function PlayerCard({
   onSendRequest: (userId: string, type: 'friend' | 'team') => void
   onStartChat: (userId: string) => void
 }) {
-  const compatibilityScore = Math.floor(Math.random() * 40) + 60 // Mock score
+  const compatibilityScore = (player as any).compatibility_score ?? calculateCompatibilityScore(player)
 
   return (
     <Card variant="gaming" className="p-6 h-full">
@@ -623,10 +677,10 @@ function PlayerCard({
 // Team Card Component
 function TeamCard({ 
   team, 
-  onSendRequest 
+  onJoinTeam 
 }: { 
   team: Team
-  onSendRequest: (teamId: string, type: 'friend' | 'team') => void 
+  onJoinTeam: (team: Team) => void 
 }) {
   return (
     <Card variant="gaming" className="p-6 h-full">
@@ -695,18 +749,23 @@ function TeamCard({
           variant="gaming"
           size="sm"
           className="flex-1"
-          onClick={() => onSendRequest(team.id, 'team')}
+          onClick={() => onJoinTeam(team)}
         >
           <Users className="h-4 w-4 mr-2" />
           Join Team
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {/* View team details */}}
-        >
-          <Star className="h-4 w-4" />
-        </Button>
+        <a href={`/teams/${team.id}`} className="flex-0">
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+          >
+            <span className="flex items-center">
+              <Star className="h-4 w-4 mr-2" />
+              View Team
+            </span>
+          </Button>
+        </a>
       </div>
     </Card>
   )

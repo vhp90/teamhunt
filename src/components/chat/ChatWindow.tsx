@@ -21,6 +21,10 @@ export function ChatWindow({ chat, onBack, className }: ChatWindowProps) {
   const { messages, loading, error, sendMessage } = useMessages(chat.id)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }
+
   // Set up real-time subscriptions
   const { isConnected, subscribe, unsubscribe } = useRealtime(
     (newMessage: ChatMessage) => {
@@ -29,10 +33,6 @@ export function ChatWindow({ chat, onBack, className }: ChatWindowProps) {
       scrollToBottom()
     }
   )
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }
 
   useEffect(() => {
     if (chat.id) {

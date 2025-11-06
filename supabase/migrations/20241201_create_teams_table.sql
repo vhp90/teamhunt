@@ -14,29 +14,11 @@ CREATE TABLE IF NOT EXISTS teams (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Create RLS policies for teams
-ALTER TABLE teams ENABLE ROW LEVEL SECURITY;
+-- Keep RLS disabled (managed manually later)
+ALTER TABLE teams DISABLE ROW LEVEL SECURITY;
 
 -- Allow authenticated users to read all teams
-CREATE POLICY "Allow authenticated users to read teams" ON teams
-    FOR SELECT TO authenticated
-    USING (true);
-
--- Allow authenticated users to create teams
-CREATE POLICY "Allow authenticated users to create teams" ON teams
-    FOR INSERT TO authenticated
-    WITH CHECK (true);
-
--- Allow team captains to update their teams
-CREATE POLICY "Allow team captains to update their teams" ON teams
-    FOR UPDATE TO authenticated
-    USING (true)
-    WITH CHECK (true);
-
--- Allow team captains to delete their teams
-CREATE POLICY "Allow team captains to delete their teams" ON teams
-    FOR DELETE TO authenticated
-    USING (true);
+-- RLS policies intentionally omitted
 
 -- Grant permissions to roles
 GRANT SELECT ON teams TO anon;

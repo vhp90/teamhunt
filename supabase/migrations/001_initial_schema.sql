@@ -104,63 +104,27 @@ CREATE TRIGGER update_player_games_updated_at BEFORE UPDATE ON player_games
 CREATE TRIGGER update_teams_updated_at BEFORE UPDATE ON teams
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
--- Enable Row Level Security
-ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE games ENABLE ROW LEVEL SECURITY;
-ALTER TABLE player_games ENABLE ROW LEVEL SECURITY;
-ALTER TABLE teams ENABLE ROW LEVEL SECURITY;
-ALTER TABLE team_members ENABLE ROW LEVEL SECURITY;
+-- Disable Row Level Security (managed manually later)
+ALTER TABLE profiles DISABLE ROW LEVEL SECURITY;
+ALTER TABLE games DISABLE ROW LEVEL SECURITY;
+ALTER TABLE player_games DISABLE ROW LEVEL SECURITY;
+ALTER TABLE teams DISABLE ROW LEVEL SECURITY;
+ALTER TABLE team_members DISABLE ROW LEVEL SECURITY;
 
 -- Create RLS policies for profiles
-CREATE POLICY "Users can view all profiles" ON profiles
-    FOR SELECT USING (true);
-
-CREATE POLICY "Users can update own profile" ON profiles
-    FOR UPDATE USING (auth.uid() = id);
-
-CREATE POLICY "Users can insert own profile" ON profiles
-    FOR INSERT WITH CHECK (auth.uid() = id);
+-- RLS policies disabled; will be managed manually later
 
 -- Create RLS policies for games
-CREATE POLICY "Anyone can view games" ON games
-    FOR SELECT USING (is_active = true);
+-- RLS policies disabled; will be managed manually later
 
 -- Create RLS policies for player_games
-CREATE POLICY "Users can view all player games" ON player_games
-    FOR SELECT USING (true);
-
-CREATE POLICY "Users can manage own player games" ON player_games
-    FOR ALL USING (auth.uid() = profile_id);
+-- RLS policies disabled; will be managed manually later
 
 -- Create RLS policies for teams
-CREATE POLICY "Users can view all teams" ON teams
-    FOR SELECT USING (true);
-
-CREATE POLICY "Users can create teams" ON teams
-    FOR INSERT WITH CHECK (auth.uid() = owner_id);
-
-CREATE POLICY "Team owners can update their teams" ON teams
-    FOR UPDATE USING (auth.uid() = owner_id);
-
-CREATE POLICY "Team owners can delete their teams" ON teams
-    FOR DELETE USING (auth.uid() = owner_id);
+-- RLS policies disabled; will be managed manually later
 
 -- Create RLS policies for team_members
-CREATE POLICY "Users can view all team members" ON team_members
-    FOR SELECT USING (true);
-
-CREATE POLICY "Team owners can manage team members" ON team_members
-    FOR ALL USING (
-        auth.uid() IN (
-            SELECT owner_id FROM teams WHERE id = team_id
-        )
-    );
-
-CREATE POLICY "Users can join teams" ON team_members
-    FOR INSERT WITH CHECK (auth.uid() = profile_id);
-
-CREATE POLICY "Users can leave teams" ON team_members
-    FOR DELETE USING (auth.uid() = profile_id);
+-- RLS policies disabled; will be managed manually later
 
 -- Grant permissions to authenticated users
 GRANT ALL ON profiles TO authenticated;

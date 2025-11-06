@@ -180,13 +180,13 @@ export function useChat(): UseChatReturn {
       // Get team members and add as participants
       const { data: teamMembers } = await supabase
         .from('team_members')
-        .select('user_id')
+        .select('profile_id')
         .eq('team_id', teamId)
 
       if (teamMembers && teamMembers.length > 0) {
         const participants = teamMembers.map(member => ({
           chat_id: newChat.id,
-          user_id: member.user_id
+          user_id: member.profile_id
         }))
 
         const { error: participantError } = await supabase

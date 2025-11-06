@@ -91,26 +91,29 @@ export function MainNav() {
       // Fetch friend requests count (incoming friend requests)
       const { count: friendRequestsCount, error: friendError } = await supabase
         .from('connection_requests')
-        .select('*', { count: 'exact', head: true })
+        .select('id', { count: 'exact' })
         .eq('receiver_id', user.id)
         .eq('request_type', 'friend')
         .eq('status', 'pending')
+        .limit(0)
 
       // Fetch team invites count (incoming team invitations)
       const { count: teamInvitesCount, error: teamInviteError } = await supabase
         .from('connection_requests')
-        .select('*', { count: 'exact', head: true })
+        .select('id', { count: 'exact' })
         .eq('receiver_id', user.id)
         .eq('request_type', 'team_invite')
         .eq('status', 'pending')
+        .limit(0)
 
       // Fetch team join requests count (requests to join teams you own)
       const { count: teamJoinRequestsCount, error: teamJoinError } = await supabase
         .from('connection_requests')
-        .select('*', { count: 'exact', head: true })
+        .select('id', { count: 'exact' })
         .eq('receiver_id', user.id)
         .eq('request_type', 'team_join')
         .eq('status', 'pending')
+        .limit(0)
 
       // Log errors but don't throw to prevent UI breaking
       if (friendError) console.warn('Error fetching friend requests:', friendError)

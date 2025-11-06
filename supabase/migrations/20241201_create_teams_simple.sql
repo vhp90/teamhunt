@@ -14,8 +14,8 @@ CREATE TABLE IF NOT EXISTS teams (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Enable RLS
-ALTER TABLE teams ENABLE ROW LEVEL SECURITY;
+-- Keep RLS disabled (managed manually later)
+ALTER TABLE teams DISABLE ROW LEVEL SECURITY;
 
 -- Grant permissions to roles
 GRANT SELECT ON teams TO anon;
